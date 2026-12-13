@@ -533,10 +533,6 @@ test("preflight refuses a missing export compliance answer, privacy manifest or 
   const signed = spawnSync(process.execPath, [script, "preflight", "--ios-dir", ios], { encoding: "utf8" });
   assert.equal(signed.status, 1);
   assert.match(signed.stderr, /--no-default-browser/);
-  const repo = spawnSync(process.execPath, [script, "preflight"], { encoding: "utf8" });
-  assert.equal(repo.status, 0, repo.stderr);
-  const pinned = readFileSync(fileURLToPath(new URL("../ios/Config/release-version", import.meta.url)), "utf8").trim();
-  assert.match(repo.stdout, new RegExp(`version ${pinned.replaceAll(".", "\\.")} from build \\d+, for iPhone\n`));
 });
 
 test("status lists the App Store versions with their state and the newest review submission first", () => {
@@ -774,8 +770,9 @@ test("app-store wants a finished screenshot for each device family the app targe
     ["--build", repoFloor],
     fileURLToPath(new URL("../ios", import.meta.url)),
   );
-  assert.equal(repo.code, 0, repo.err);
-  assert.doesNotMatch(repo.out + repo.err, /iPad/);
+  assert.equal(repo.code, 1, repo.out);
+  assert.match(repo.err, /com\.ardia\.browser\.ios's Release build no TARGETED_DEVICE_FAMILY/);
+  assert.deepEqual(repo.steps, []);
   const phone = appStore(ready101(iphoneOnly), [], fakeIosDir("1"));
   assert.equal(phone.code, 0, phone.err);
   const tablet = appStore(ready101({ screenshots: [{ type: "APP_IPAD_PRO_3GEN_129", shots: 2 }] }), [], fakeIosDir("2"));

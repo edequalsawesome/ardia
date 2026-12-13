@@ -17,7 +17,7 @@ import { barAddress } from "../browsing/FloatingBar";
 import { openPageMenuFrom } from "../browsing/pageMenuOpener";
 import { DUO } from "./duoLayout";
 
-type Props = { showsAddress: boolean; sidebarShown: boolean; sidebar?: SharedValue<number>; onToggleSidebar: () => void };
+type Props = { showsAddress: boolean; sidebarShown: boolean; overlayShown: boolean; dockable?: boolean; sidebar?: SharedValue<number>; onToggleSidebar: () => void };
 
 export function useTabPrivate(tab: BrowserTab | null): boolean {
   const incognito = useIncognito();
@@ -35,7 +35,7 @@ export function useToolbarDark(tab: BrowserTab | null): boolean {
   return toolbarIsDark({ design, matchesPage, toneTop: top, topDark: top ? isDarkColor(top) : false, incognito, themeDark: theme.dark });
 }
 
-export function DuoToolbar({ showsAddress, sidebarShown, sidebar, onToggleSidebar }: Props) {
+export function DuoToolbar({ showsAddress, sidebarShown, overlayShown, dockable, sidebar, onToggleSidebar }: Props) {
   const tab = useSelectedTab();
   const id = tab?.id ?? null;
   const canGoBack = useNavigation(id, (n) => n?.canGoBack ?? false);
@@ -44,9 +44,10 @@ export function DuoToolbar({ showsAddress, sidebarShown, sidebar, onToggleSideba
   const dark = useToolbarDark(tab);
   const incognito = useTabPrivate(tab);
   const menuButton = useRef<ViewInstance>(null);
-  const capsuleStyle = useAnimatedStyle(() => ({ opacity: 1 - (sidebar?.value ?? (sidebarShown ? 1 : 0)) }), [sidebarShown]);
+  const capsuleStyle = useAnimatedStyle(() => ({ opacity: 1 - (sidebar?.value ?? (overlayShown ? 1 : 0)) }), [overlayShown]);
   return (
     <View testID="duoToolbar" style={styles.row} pointerEvents="box-none">
+      {dockable && !sidebarShown ? <RoundButton icon={iconRoles.sidebar} label="Show Sidebar" dark={dark} incognito={incognito} enabled onPress={onToggleSidebar} /> : null}
       <RoundButton icon="chevronLeft" label="Back" dark={dark} incognito={incognito} enabled={canGoBack} onPress={menuBack} />
       <RoundButton icon="chevronRight" label="Forward" dark={dark} incognito={incognito} enabled={canGoForward} onPress={menuForward} />
       {loading ? <RoundButton icon={iconRoles.stopLoading} label={actionWords.stopLoading} dark={dark} incognito={incognito} enabled onPress={menuStop} /> : <RoundButton icon={iconRoles.reload} label={actionWords.reload} dark={dark} incognito={incognito} enabled={tab !== null} onPress={menuReload} />}
@@ -57,11 +58,11 @@ export function DuoToolbar({ showsAddress, sidebarShown, sidebar, onToggleSideba
             testID="duoAddressSlot"
             style={[styles.addressSlot, capsuleStyle]}
             collapsable={false}
-            pointerEvents={sidebarShown ? "none" : "box-none"}
-            importantForAccessibility={sidebarShown ? "no-hide-descendants" : "auto"}
-            accessibilityElementsHidden={sidebarShown}
+            pointerEvents={overlayShown ? "none" : "box-none"}
+            importantForAccessibility={overlayShown ? "no-hide-descendants" : "auto"}
+            accessibilityElementsHidden={overlayShown}
           >
-            <AddressCapsule tab={tab} dark={dark} sidebarShown={sidebarShown} onToggleSidebar={onToggleSidebar} />
+            <AddressCapsule tab={tab} dark={dark} sidebarShown={sidebarShown} onToggleSidebar={dockable ? undefined : onToggleSidebar} />
           </Animated.View>
           <View style={styles.spacer} />
         </>
@@ -86,12 +87,12 @@ function RoundButton({ icon, label, dark, incognito, enabled, onPress, buttonRef
   );
 }
 
-function AddressCapsule({ tab, dark, sidebarShown, onToggleSidebar }: { tab: BrowserTab | null; dark: boolean; sidebarShown: boolean; onToggleSidebar: () => void }) {
-  const toggle = (
+function AddressCapsule({ tab, dark, sidebarShown, onToggleSidebar }: { tab: BrowserTab | null; dark: boolean; sidebarShown: boolean; onToggleSidebar?: () => void }) {
+  const toggle = onToggleSidebar ? (
     <Press kind="icon" label={sidebarShown ? "Hide Sidebar" : "Show Sidebar"} onPress={onToggleSidebar} style={styles.sidebarButton}>
       <PlateSymbol name={iconRoles.sidebar} size={DUO.sidebarGlyph} role="foregroundPrimary" />
     </Press>
-  );
+  ) : undefined;
   return <DuoAddressField layout="toolbar" tab={tab} dark={dark} leading={toggle} onPress={tab ? editPageQuery : newTab} />;
 }
 
@@ -108,7 +109,7 @@ export function DuoAddressField({ layout, tab, dark, leading, onPress }: { layou
   const insecure = usePageInsecure(tab?.id ?? null, tab?.url ?? null);
   const hit = layout === "toolbar" ? styles.hostButton : styles.sidebarFieldHit;
   return (
-    <ChromeGlass testID={face.testID} shape={face.shape} cornerRadius={face.corner} incognito={incognito} dark={dark} style={[layout === "toolbar" ? styles.address : styles.sidebarField, smoothCorners]}>
+    <ChromeGlass testID={face.testID} shape={face.shape} cornerRadius={face.corner} incognito={incognito} dark={dark} style={[layout === "toolbar" ? styles.address : styles.sidebarField, layout === "toolbar" && !leading ? styles.addressWithoutToggle : null, smoothCorners]}>
       {leading}
       {tab ? <AddressFace address={barAddress(tab, insecure)} testIDPrefix="duo" style={hit} onPress={onPress} /> : <NewTabFace style={hit} onPress={onPress} />}
     </ChromeGlass>
@@ -133,6 +134,7 @@ const styles = StyleSheet.create({
   round: { width: DUO.toolbarButton, height: DUO.toolbarButton, alignItems: "center", justifyContent: "center" },
   addressSlot: { flexShrink: 1, minWidth: 0 },
   address: { height: DUO.addressHeight, flexDirection: "row", alignItems: "center", gap: DUO.addressGap, paddingLeft: DUO.addressLead - DUO.addressSidebarInset, paddingRight: DUO.addressTrail },
+  addressWithoutToggle: { paddingLeft: DUO.addressLead },
   sidebarButton: { width: DUO.addressSidebarButton, height: DUO.addressHeight, alignItems: "center", justifyContent: "center" },
   hostButton: { flexShrink: 1, height: DUO.addressHeight, flexDirection: "row", alignItems: "center", gap: floatingBarLayout.addressSpacing },
   sidebarField: { height: DUO.sidebarFieldHeight },

@@ -3951,15 +3951,14 @@ Decided 2026-11-16: main has landscape and the Duo layouts, so the Expo app gets
 `SearchHomeView`, and the tokens in `ArdiaDesign/{BrowseTokens,TabsTokens,TabsDeckGeometry,Tokens}.swift`). Native
 side: the iPhone agent. Screens: the screens agent. Numbers are points.
 
-**Orientations.** Portrait, landscape left and landscape right; never upside down. The app is iPhone only (the
-owner, 2026-11-26, for the first App Store release): `TARGETED_DEVICE_FAMILY = 1` on the app and its three
-extensions, `supportsTablet: false` in `app.json`, and only `UISupportedInterfaceOrientations` in
-`apps/phone/ios/Ardia/Info.plist` (by hand: `app.json`'s `"default"` would add upside down; there is no `~ipad` key, since
-an iPad runs an iPhone-only app in its iPhone window with the iPhone's orientations). The iPhone Duo is an iPhone, so
-it keeps every layout below. The `wide` layout and the iPad notes that follow stay in the code for a later iPad
-release: they come from the same probe as the Duo, never the device model, so an iPad window at least 600 pt both
-ways would get `wide` and a narrower one `phone`. A new device joining sync on an iPad is named "iPad"
-(`SyncMeta.deviceName`).
+**Orientations.** On iPhone, portrait and both landscape orientations. On iPad, all four orientations.
+The Interactive Buffoonery fork targets iPhone and iPad in Debug and Release for the app and all three extensions.
+Its application identifier is `com.interactivebuffoonery.ardia`, with shared App Group
+`group.com.interactivebuffoonery.ardia`. The fork uses team `7CNK4YPCQX` and leaves the default-browser
+entitlement off pending a grant for the new identifier. The TestFlight workflow below describes the upstream
+app and its credentials.
+The layout probe still uses available space rather than device model to choose the compact, wide, or hinged
+layout. An iPad joining sync is named "iPad" (`SyncMeta.deviceName`).
 From @mantrakp04's #2263 on the SwiftUI app. In a window (Windowed Apps, Split View, Slide Over) iPadOS draws its
 window controls over the window's top-left corner; `WindowControlsClearance` (SceneDelegate.swift) adds the extra the
 corner-adapted safe area asks for (43 pt on an iPad Pro 11-inch) to the root view controller's top safe area, so
@@ -4102,7 +4101,11 @@ resets the browsing view's own state: the bar comes back expanded and the sideba
   the page dots at 393 high; match it, and note it as main's.
 - Page menu, share sheet, Settings, Archive and the other sheets: the system's, no landscape rules.
 
-**`wide`** (a full-screen iPad, 600 both ways, no hinge). The deck is never shown; the start page keeps the phone arrangement.
+**`wide`** (at least 600 points both ways, no hinge). The deck is never shown; the start page keeps the phone arrangement.
+On iPad at 900 or more usable points of width, the sidebar defaults to docked and can be collapsed. A docked
+sidebar reserves a column next to the page. Its tab rows and pins stay available while browsing, and the toolbar
+keeps the address field. When collapsed, a Show Sidebar button appears at the leading edge of the toolbar. At
+smaller wide sizes the sidebar uses the overlay below.
 - Card: x = 11 + left, y = `max(33, safeTop + 4)`, width `W − 22 − left − right`, bottom margin
   `max(9, safeBottom − 20)`; radius 16 continuous; shadow black 0.12, radius 10, y 2. The page inside has no bar; its
   content inset and obscured top are 63 (toolbar 45 + 9 above and below), bottom 0.
@@ -4122,7 +4125,7 @@ resets the browsing view's own state: the bar comes back expanded and the sideba
 - Toolbar at the card's top + 9, card wide, padding 8, gap 7: back, forward, reload or stop as 45 circles with 18
   medium glyphs; the address capsule (44 high, leading 8, trailing 20, inner gap 10, a 30×44 sidebar button with a
   17 glyph, the host at 15 with a 13 lock, capped at xxLarge) centred between spacers; share and `···`. The capsule
-  hides while the sidebar shows. The toolbar's scheme follows the page tone at the top.
+  hides while the sidebar overlays the page. The toolbar's scheme follows the page tone at the top.
 - Sidebar over the card: a black 0.12 dim over the screen (tap hides); 260 wide, `H − 11 − bottom margin` high, at
   x = 11 + left, y = 11; radius 16, filled with the look's surface (Incognito's sheet colour in Incognito); shadow
   black 0.18, radius 18, y 4. Header 50 high from 25: the space switcher, `···` (44) and the sidebar button (44).
@@ -7064,6 +7067,18 @@ held for 30 minutes by an `agent-device` call every 20 seconds (`upgrade-proof/r
 `{"tabs":8,"archive":0,"visits":7,"preferences":6}`). The lease never dropped.
 Not carried by design: Spotlight's fingerprints (rebuilt under a new key) and the bang list cache (the JavaScript
 core has its own). Not applicable: the default-browser status (no entitlement in either build).
+
+#### Interactive Buffoonery TestFlight
+
+Archive the `Ardia` scheme in `apps/phone/ios/Ardia.xcworkspace` for a generic iOS device with team
+`7CNK4YPCQX`. Use the version and next build number from the fork's App Store Connect record for
+`MARKETING_VERSION`, `ARDIA_RELEASE_VERSION`, and `CURRENT_PROJECT_VERSION`. The four explicit App IDs
+are `com.interactivebuffoonery.ardia` and its `.share`, `.open`, and `.widgets` extensions. Enable
+`group.com.interactivebuffoonery.ardia` for all four. Xcode automatic signing needs an Interactive Buffoonery
+account authorized to provision those IDs. Export with `ExportOptions-InteractiveBuffoonery.plist` to
+produce a signed IPA locally. Verify the signed archive's team, device families, and App Group before upload.
+The export options below for the upstream workflow target the original Ardia app. The fork retains the
+`ardia://` URL scheme, which can resolve ambiguously if upstream Ardia is installed on the same device.
 
 #### TestFlight: the workflow, its certificate and its testers
 

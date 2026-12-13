@@ -378,19 +378,19 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					AF56FEA9443A3F2A9D139653 = {
-						DevelopmentTeam = U5L5T3NGVV;
+						DevelopmentTeam = 7CNK4YPCQX;
 						ProvisioningStyle = Automatic;
 					};
 					CF60F2D18AB253CC46A4E428 = {
-						DevelopmentTeam = U5L5T3NGVV;
+						DevelopmentTeam = 7CNK4YPCQX;
 						ProvisioningStyle = Automatic;
 					};
 					DD52C294A990971E005E6738 = {
-						DevelopmentTeam = U5L5T3NGVV;
+						DevelopmentTeam = 7CNK4YPCQX;
 						ProvisioningStyle = Automatic;
 					};
 					DD96EB2018C132DC7649EED8 = {
-						DevelopmentTeam = U5L5T3NGVV;
+						DevelopmentTeam = 7CNK4YPCQX;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -647,7 +647,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.share;
 				PRODUCT_NAME = ArdiaShare;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -655,7 +655,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -696,7 +696,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = U5L5T3NGVV;
+				DEVELOPMENT_TEAM = 7CNK4YPCQX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -753,7 +753,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.share;
 				PRODUCT_NAME = ArdiaShare;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -761,7 +761,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -779,7 +779,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.widgets;
 				PRODUCT_NAME = ArdiaWidgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -787,7 +787,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -795,7 +795,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 4FD90E245DFB5335ACF4F908 /* Pods-Ardia.debug.xcconfig */;
 			buildSettings = {
-				ARDIA_DEFAULT_BROWSER = YES;
+				ARDIA_DEFAULT_BROWSER = NO;
 				ARDIA_ENTITLEMENTS_NO = Config/Ardia.entitlements;
 				ARDIA_ENTITLEMENTS_YES = "Config/Ardia-DefaultBrowser.entitlements";
 				ARDIA_RELEASE_VERSION = "";
@@ -815,7 +815,7 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia;
 				PRODUCT_NAME = Ardia;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -823,7 +823,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_INCLUDE_PATHS = "$(inherited) ${SYMROOT}/${CONFIGURATION}${EFFECTIVE_PLATFORM_NAME}";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -842,7 +842,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.open;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.open;
 				PRODUCT_NAME = ArdiaOpen;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -850,7 +850,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -891,7 +891,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = U5L5T3NGVV;
+				DEVELOPMENT_TEAM = 7CNK4YPCQX;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -941,7 +941,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.widgets;
 				PRODUCT_NAME = ArdiaWidgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -949,7 +949,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -957,7 +957,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AE704818C60C688ED50FBD96 /* Pods-Ardia.release.xcconfig */;
 			buildSettings = {
-				ARDIA_DEFAULT_BROWSER = YES;
+				ARDIA_DEFAULT_BROWSER = NO;
 				ARDIA_ENTITLEMENTS_NO = Config/Ardia.entitlements;
 				ARDIA_ENTITLEMENTS_YES = "Config/Ardia-DefaultBrowser.entitlements";
 				ARDIA_RELEASE_VERSION = "";
@@ -977,7 +977,7 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia;
 				PRODUCT_NAME = Ardia;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -985,7 +985,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_INCLUDE_PATHS = "$(inherited) ${SYMROOT}/${CONFIGURATION}${EFFECTIVE_PLATFORM_NAME}";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -1004,7 +1004,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ardia.browser.ios.open;
+				PRODUCT_BUNDLE_IDENTIFIER = com.interactivebuffoonery.ardia.open;
 				PRODUCT_NAME = ArdiaOpen;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1012,7 +1012,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};

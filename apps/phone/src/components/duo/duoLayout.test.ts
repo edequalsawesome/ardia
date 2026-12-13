@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commandBarKeyboardTop, commandBarPlacement, commandBarRise, DUO, duoCardBottom, duoCardTop, sidebarFrame, SPLIT_CARD_EDGE, splitCardFrame, splitPanelFrame, toolbarFrame, toolbarLayout, wideCardEdge, wideCardFrame } from "./duoLayout.ts";
+import { commandBarKeyboardTop, commandBarPlacement, commandBarRise, DUO, dockedSidebarFrame, duoCardBottom, duoCardTop, sidebarFrame, SPLIT_CARD_EDGE, splitCardFrame, splitPanelFrame, toolbarFrame, toolbarLayout, wideCardEdge, wideCardFrame } from "./duoLayout.ts";
 import { DEFAULT_PREFERENCES } from "../../state/settings/preferences.ts";
 
 const PORTRAIT = { width: 669, height: 951, insets: { top: 59, bottom: 34, left: 0, right: 0 } };
@@ -99,4 +99,17 @@ test("the card's corner is the chosen radius with the border on, held to 0 to 24
   assert.equal(wideCardEdge(true, Number.NaN).radius, 16);
   assert.deepEqual(wideCardEdge(false, 20), { bordered: false, radius: 0 });
   assert.deepEqual(SPLIT_CARD_EDGE, { bordered: true, radius: 16 });
+});
+
+test("docking keeps the sidebar and page separated with or without a page border", () => {
+  const { width, height, insets } = IPAD_PRO_11;
+  const sidebar = dockedSidebarFrame(width, height, insets);
+  const bordered = wideCardFrame(width, height, insets, true, true);
+  const borderless = wideCardFrame(width, height, insets, false, true);
+  for (const card of [bordered, borderless]) {
+    assert.equal(card.x - (sidebar.x + sidebar.width), DUO.cardInset);
+    assert.ok(card.width > 0);
+  }
+  assert.equal(sidebar.y, bordered.y);
+  assert.equal(sidebar.y + sidebar.height, bordered.y + bordered.height);
 });

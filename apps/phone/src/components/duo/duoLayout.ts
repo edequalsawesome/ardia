@@ -23,6 +23,7 @@ export const DUO = Object.freeze({
   addressSidebarButton: 30,
   sidebarGlyph: 17,
   sidebarWidth: 260,
+  sidebarDockWidth: 900,
   sidebarRadius: 16,
   sidebarPadding: 10,
   sidebarHeaderHeight: 50,
@@ -67,7 +68,8 @@ export const duoCardTop = (safeTop: number) => Math.max(DUO.cardTop, safeTop + D
 
 export const duoCardBottom = (safeBottom: number) => Math.max(DUO.cardBottom, safeBottom - DUO.cardIntoHomeIndicator);
 
-export function wideCardFrame(width: number, height: number, insets: DuoInsets, bordered = true): DuoFrame {
+export function wideCardFrame(width: number, height: number, insets: DuoInsets, bordered = true, docked = false): DuoFrame {
+  if (docked) insets = { ...insets, left: insets.left + DUO.sidebarWidth + DUO.cardInset * (bordered ? 1 : 2) };
   if (!bordered) return { x: insets.left, y: insets.top, width: width - insets.left - insets.right, height: height - insets.top };
   const y = duoCardTop(insets.top);
   return { x: DUO.cardInset + insets.left, y, width: width - DUO.cardInset * 2 - insets.left - insets.right, height: height - y - duoCardBottom(insets.bottom) };
@@ -97,6 +99,12 @@ export function toolbarLayout(width: number): ToolbarLayout {
 
 export function sidebarFrame(width: number, height: number, insets: DuoInsets): DuoFrame {
   return { x: DUO.cardInset + insets.left, y: DUO.cardInset, width: Math.min(DUO.sidebarWidth, width), height: height - DUO.cardInset - duoCardBottom(insets.bottom) };
+}
+
+export function dockedSidebarFrame(width: number, height: number, insets: DuoInsets): DuoFrame {
+  const frame = sidebarFrame(width, height, insets);
+  const y = duoCardTop(insets.top);
+  return { ...frame, y, height: height - y - duoCardBottom(insets.bottom) };
 }
 
 export type PanelFrame = DuoFrame & { paddingBottom: number };

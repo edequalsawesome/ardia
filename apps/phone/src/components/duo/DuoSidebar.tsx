@@ -31,14 +31,16 @@ import { CLOSE_TAB } from "../tabs/tabCard";
 import { dotBesideGlyph, NoticeDot, withUpdateWords } from "../settings/UpdateDot";
 import { useUpdateDot } from "../../state/appUpdate/store";
 
-export type DuoSidebarVariant = "overlay" | "panel";
+export type DuoSidebarVariant = "overlay" | "docked" | "panel";
 
 type Props = { variant: DuoSidebarVariant; onClose: () => void };
 
 export function DuoSidebar({ variant, onClose }: Props) {
   const theme = useTheme();
   const incognito = useIncognito();
-  const dark = variant === "overlay" ? incognito || backdropShade(theme, "canvas", false) : backdropShade(theme, "start", incognito);
+  const isSidebar = variant !== "panel";
+  const docked = variant === "docked";
+  const dark = isSidebar ? incognito || backdropShade(theme, "canvas", false) : backdropShade(theme, "start", incognito);
   const status = useSyncStatus();
   const view = useSyncView();
   const shown = useSelectedProfile();
@@ -80,8 +82,8 @@ export function DuoSidebar({ variant, onClose }: Props) {
     selectProfile(id);
   };
   return (
-    <View testID={variant === "overlay" ? "duoSidebar" : "duoPanel"} accessibilityLabel={variant === "overlay" ? "Sidebar" : "Tabs"} style={styles.fill}>
-      {variant === "overlay" ? <View testID="duoSidebarFill" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.overlayFill, { backgroundColor: incognito ? tabsInk.incognitoSheet : theme.canvas, boxShadow: shadowCss("floating", dark) }]} /> : null}
+    <View testID={isSidebar ? "duoSidebar" : "duoPanel"} accessibilityLabel={isSidebar ? "Sidebar" : "Tabs"} style={styles.fill}>
+      {isSidebar ? <View testID="duoSidebarFill" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.overlayFill, { backgroundColor: incognito ? tabsInk.incognitoSheet : theme.canvas, boxShadow: docked ? undefined : shadowCss("floating", dark) }]} /> : null}
       <View testID="duoSidebarHeader" style={[styles.header, { marginTop: variant === "overlay" ? DUO.sidebarHeaderTop : DUO.panelTop }]}>
         <View style={styles.switcher}>
           {current && spaces.length > 1 ? (
@@ -112,16 +114,18 @@ export function DuoSidebar({ variant, onClose }: Props) {
           )}
         </View>
         <MoreMenu dark={dark} syncEnabled={status.isEnabled} />
-        {variant === "overlay" ? (
+        {isSidebar ? (
           <Press kind="icon" label="Hide Sidebar" onPress={onClose} style={styles.headerButton}>
             <Symbol name={iconRoles.sidebar} size={DUO.sidebarGlyph} color={rolesFor(dark).foregroundPrimary} />
           </Press>
         ) : null}
       </View>
-      <View style={styles.fieldRow}>
-        <AddressField dark={dark} onClose={onClose} />
-      </View>
-      <SpacePages spaces={spaces} current={current} showsTiles={variant === "overlay"} dark={dark} closing={`${closes}:${order.length}`} onChoose={choose} onClose={onClose} onCloseAll={closeFromPlus} />
+      {docked ? null : (
+        <View style={styles.fieldRow}>
+          <AddressField dark={dark} onClose={onClose} />
+        </View>
+      )}
+      <SpacePages spaces={spaces} current={current} showsTiles={isSidebar} dark={dark} closing={`${closes}:${order.length}`} onChoose={choose} onClose={docked ? noop : onClose} onCloseAll={closeFromPlus} />
       {confirmation ? <ConfirmSheet confirmation={confirmation} onClose={() => setConfirmation(null)} /> : null}
     </View>
   );

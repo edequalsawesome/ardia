@@ -11,8 +11,8 @@
       "edgeToEdgeEnabled": true
     },
     "ios": {
-      "bundleIdentifier": "com.ardia.browser.ios",
-      "supportsTablet": false
+      "bundleIdentifier": "com.interactivebuffoonery.ardia",
+      "supportsTablet": true
     },
     "experiments": {
       "tsconfigPaths": false

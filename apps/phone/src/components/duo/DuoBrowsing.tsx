@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScreenLayout, type ScreenFold } from "../../state/app/screenLayout";
@@ -25,7 +25,7 @@ import { PageRequestHost, PressMenu } from "../browsing/PageRequests";
 import { ReaderView, useLeavingReader } from "../browsing/ReaderView";
 import { DuoSidebar } from "./DuoSidebar";
 import { DuoToolbar } from "./DuoToolbar";
-import { DUO, sidebarFrame, SPLIT_CARD_EDGE, splitCardFrame, splitPanelFrame, toolbarFrame, wideCardEdge, wideCardFrame, type CardEdge, type DuoFrame } from "./duoLayout";
+import { DUO, dockedSidebarFrame, sidebarFrame, SPLIT_CARD_EDGE, splitCardFrame, splitPanelFrame, toolbarFrame, wideCardEdge, wideCardFrame, type CardEdge, type DuoFrame } from "./duoLayout";
 import { duoInk, duoMotion } from "./tokens";
 
 export function DuoBrowsing() {
@@ -42,9 +42,13 @@ export function DuoBrowsing() {
   const theme = useTheme();
   const reduceMotion = useReduceMotion();
   useSystemBars(theme.dark || incognito);
+  const dockable = Platform.OS === "ios" && Platform.isPad && !fold && width - insets.left - insets.right >= DUO.sidebarDockWidth;
+  const [dockExpanded, setDockExpanded] = useState(true);
   const sidebar = useSidebar(reduceMotion);
+  const docked = dockable && dockExpanded;
+  const overlayShown = !dockable && sidebar.shown;
   const { show } = sidebar;
-  useEffect(() => setDuoSidebarShown(sidebar.shown), [sidebar.shown]);
+  useEffect(() => setDuoSidebarShown(overlayShown), [overlayShown]);
   useEffect(() => () => setDuoSidebarShown(false), []);
   useEffect(() => {
     if (surface !== "deck") return;
@@ -53,11 +57,12 @@ export function DuoBrowsing() {
       deckEntered(tab.id);
       leaveDeck();
     }
-    if (!fold) show(true);
+    if (dockable) setDockExpanded(true);
+    else if (!fold) show(true);
   }, [surface, tab?.id]);
   useEffect(() => {
-    if (searching) show(false);
-  }, [searching]);
+    if (searching || dockable) show(false);
+  }, [searching, dockable, show]);
   const folded = fold !== null;
   const wasFolded = useRef(folded);
   useEffect(() => {
@@ -68,17 +73,23 @@ export function DuoBrowsing() {
   const pageBorder = usePreferences((p) => p.pageBorder);
   const cornerRadius = usePreferences((p) => p.pageCornerRadius);
   const edge = fold ? SPLIT_CARD_EDGE : wideCardEdge(pageBorder, cornerRadius);
-  const card = fold ? splitCardFrame(width, insets, fold) : wideCardFrame(width, height, insets, edge.bordered);
+  const card = fold ? splitCardFrame(width, insets, fold) : wideCardFrame(width, height, insets, edge.bordered, docked);
   const toolbar = toolbarFrame(card);
   const shownTab = tab && surface !== "start" ? tab : null;
   return (
     <View testID="duoBrowsing" style={StyleSheet.absoluteFill}>
       <LookBackdrop themed={!incognito} incognito={incognito} />
-      <PageCard card={card} edge={edge} tab={shownTab} front={surface === "browsing" && !sidebar.shown} />
+      <PageCard card={card} edge={edge} tab={shownTab} front={surface === "browsing" && !overlayShown} />
       <View testID="duoToolbarPlace" pointerEvents="box-none" style={[styles.place, frameStyle(toolbar)]}>
-        <DuoToolbar showsAddress={!fold} sidebarShown={sidebar.shown} sidebar={sidebar.progress} onToggleSidebar={() => show(!sidebar.shown)} />
+        <DuoToolbar showsAddress={!fold} sidebarShown={docked || overlayShown} overlayShown={overlayShown} dockable={dockable} sidebar={dockable ? undefined : sidebar.progress} onToggleSidebar={() => dockable ? setDockExpanded(!dockExpanded) : show(!sidebar.shown)} />
       </View>
-      {fold ? <SplitPanel width={width} height={height} fold={fold} safeBottom={insets.bottom} /> : <SidebarOverlay sidebar={sidebar} frame={sidebarFrame(width, height, insets)} reduceMotion={reduceMotion} />}
+      {fold ? <SplitPanel width={width} height={height} fold={fold} safeBottom={insets.bottom} /> : dockable ? (
+        docked ? (
+          <View testID="duoDockedSidebar" style={[styles.place, frameStyle(dockedSidebarFrame(width, height, insets))]}>
+            <DuoSidebar variant="docked" onClose={() => setDockExpanded(false)} />
+          </View>
+        ) : null
+      ) : <SidebarOverlay sidebar={sidebar} frame={sidebarFrame(width, height, insets)} reduceMotion={reduceMotion} />}
       {shownTab ? <PageOverlays tab={shownTab} width={width} height={height} /> : null}
     </View>
   );
@@ -90,9 +101,9 @@ function useSidebar(reduceMotion: boolean) {
   const [shown, setShown] = useState(false);
   const [mounted, setMounted] = useState(false);
   const progress = useSharedValue(0);
-  if (shown && !mounted) setMounted(true);
   const gone = useCallback(() => setMounted(false), []);
   useEffect(() => {
+    if (shown) setMounted(true);
     const target = shown ? 1 : 0;
     const settled = (finished?: boolean) => {
       "worklet";

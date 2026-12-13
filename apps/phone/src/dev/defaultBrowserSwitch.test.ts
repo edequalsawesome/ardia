@@ -8,10 +8,10 @@ const info = read("../../ios/Ardia/Info.plist");
 const entitlements = (name: string) => read(`../../ios/Config/${name}`);
 const WEB_BROWSER = "com.apple.developer.web-browser";
 
-test("the iPhone app ships with the default browser on, now that Apple granted the web-browser entitlement", () => {
+test("the fork builds without claiming the upstream default-browser entitlement", () => {
   const switches = [...project.matchAll(/ARDIA_DEFAULT_BROWSER = (\w+);/g)].map((match) => match[1]);
   assert.ok(switches.length >= 2, "Debug and Release both set ARDIA_DEFAULT_BROWSER");
-  assert.deepEqual([...new Set(switches)], ["YES"], "every configuration builds with ARDIA_DEFAULT_BROWSER = YES");
+  assert.deepEqual([...new Set(switches)], ["NO"], "every configuration builds with ARDIA_DEFAULT_BROWSER = NO");
   assert.equal(entitlements("Ardia.entitlements").includes(WEB_BROWSER), false, "the NO build never claims the web-browser entitlement");
 });
 
