@@ -12,3 +12,19 @@ for name in React hermesvm ReactNativeDependencies ExpoModulesJSI; do
     codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --preserve-metadata=identifier,entitlements,flags --timestamp=none "$dir/$name.framework"
   fi
 done
+
+if [ "${ACTION:-}" = install ]; then
+  for framework in ArdiaCoreRS PhononCore; do
+    signature="$framework.xcframework-ios.signature"
+    original="$BUILT_PRODUCTS_DIR/$signature"
+    duplicate="$BUILT_PRODUCTS_DIR/ArdiaPhoneNative/$signature"
+    if [ -f "$original" ] && [ -f "$duplicate" ]; then
+      if ! cmp -s "$original" "$duplicate"; then
+        echo "error: $framework archive signature records differ" >&2
+        exit 1
+      fi
+      mv -f "$duplicate" "$DERIVED_FILE_DIR/$signature"
+      echo "retained one $framework archive signature record"
+    fi
+  done
+fi
