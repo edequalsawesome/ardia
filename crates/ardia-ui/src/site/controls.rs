@@ -32,7 +32,7 @@ use crate::site::parts::{
     section_label, setting_row, site_tokens, tile_grid, tile_row, well,
 };
 use crate::site::prompts::PromptPlace;
-use crate::site::{Expanded, PageSurface, SiteMsg, SiteUi};
+use crate::site::{PageSurface, SiteMsg, SiteUi};
 use crate::window::chrome::Chrome;
 
 pub struct ConnectionLook {
@@ -161,66 +161,51 @@ fn answer(tab: &TabId, answer: SiteAnswer) -> Msg {
     Msg::Site(SiteMsg::Answer(tab.clone(), answer))
 }
 
-fn connection_row(c: &Chrome, security: Option<&SecurityView>) -> AnyElement {
-    let p = c.p;
-    let level = security.map_or(SecurityLevel::None, |s| s.level);
-    let look = connection_look(level, p.destructive);
-    let (title, detail) = connection_copy(security);
-    PanelRow::new("site-connection-row", title)
-        .icon(look.icon)
-        .icon_color(look.color.unwrap_or(p.icon))
-        .detail(detail)
-        .render(c)
+pub fn video_state(c: &Chrome, tab: &Tab, data: &SitePanel) -> (bool, bool) {
+    let pip = data.pip || c.host.media_pip_open(&tab.id);
+    let video = data.video
+        || pip
+        || c.host
+            .media_session(&tab.id)
+            .is_some_and(|session| session.now.has_video);
+    (pip, video)
 }
 
-fn certificate_details(c: &Chrome, security: &SecurityView) -> Option<AnyElement> {
-    let cert = security.certificate.as_ref()?;
-    let p = c.p;
-    let rows = certificate_rows(cert, security.protocol.as_deref())
-        .into_iter()
-        .map(|(key, value)| {
-            div()
-                .flex()
-                .flex_row()
-                .gap(px(space::M))
-                .child(
-                    div()
-                        .w(px(82.))
-                        .flex_none()
-                        .text_size(px(type_size::caption()))
-                        .line_height(px(line_height::caption()))
-                        .text_color(p.text_secondary)
-                        .child(key),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .line_clamp(2)
-                        .text_size(px(type_size::caption()))
-                        .line_height(px(line_height::caption()))
-                        .text_color(p.text)
-                        .child(value),
-                )
-                .into_any_element()
+pub fn site_sound(c: &Chrome, tab: &Tab, data: &SitePanel) -> SiteSound {
+    SiteSound {
+        site_muted: ardia_state::mute::site_muted(c.state, tab),
+        sound_blocked: data
+            .settings
+            .as_ref()
+            .and_then(|s| s.get("sound"))
+            .is_some_and(|s| s.value == model::SettingValue::Block),
+    }
+}
+
+pub fn featured_permissions(
+    c: &Chrome,
+    ui: &SiteUi,
+    tab: &Tab,
+    data: &SitePanel,
+) -> Vec<&'static str> {
+    let capture = c.host.media_access(&tab.id);
+    ui.featured(&tab.id, || {
+        data.settings.as_ref().map(|s| {
+            model::featured_permissions(
+                s,
+                model::InUse {
+                    camera: capture.camera,
+                    microphone: capture.microphone,
+                    sound: ardia_state::mute::mute_state(c.state, tab).is_some()
+                        || tab.live.audible,
+                    autoplay: c.state.settings.block_autoplay_everywhere,
+                },
+            )
         })
-        .collect();
-    Some(
-        div()
-            .mx(px(panel::INSET))
-            .mt(px(space::XXS))
-            .mb(px(space::XS))
-            .child(well(
-                c,
-                false,
-                space::XS,
-                Some(site_tokens(p.dark).certificate_well),
-                rows,
-            ))
-            .into_any_element(),
-    )
+    })
 }
 
-pub fn zoom_stepper(c: &Chrome, tab: &Tab, percent: bool) -> AnyElement {
+pub fn zoom_stepper(c: &Chrome, tab: &Tab) -> AnyElement {
     let p = c.p;
     let hint = |command: &str| crate::keybindings::hint(c.state, command);
     let with_hint = |title: &str, command: &str| match hint(command) {
@@ -237,7 +222,7 @@ pub fn zoom_stepper(c: &Chrome, tab: &Tab, percent: bool) -> AnyElement {
         .flex()
         .flex_row()
         .items_center()
-        .gap(px(if percent { space::XXS } else { space::XS }))
+        .gap(px(space::XS))
         .child(
             StepperButton::new(
                 "site-zoom-out",
@@ -247,47 +232,6 @@ pub fn zoom_stepper(c: &Chrome, tab: &Tab, percent: bool) -> AnyElement {
             )
             .on_click(step(-1)),
         )
-        .when(percent, |this| {
-            this.child(
-                div()
-                    .id("site-zoom-reset")
-                    .a11y_button(format!(
-                        "Reset Zoom to {}%",
-                        c.state.settings.page_zoom_percent()
-                    ))
-                    .aria_value(model::zoom_percent(tab.zoom))
-                    .debug_selector(|| "site-zoom-reset".into())
-                    .w(px(44.))
-                    .h(px(20.))
-                    .rounded(px(5.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .text_center()
-                    .text_size(px(type_size::small()))
-                    .font_features(crate::primitives::fade_label::tabular_digits())
-                    .text_color(if (tab.zoom - c.state.settings.page_zoom()).abs() < 0.001 {
-                        p.text_secondary
-                    } else {
-                        p.text
-                    })
-                    .hover({
-                        let fill = p.toolbar_hover;
-                        move |s| s.bg(fill)
-                    })
-                    .active({
-                        let fill = p.toolbar_pressed;
-                        move |s| s.bg(fill)
-                    })
-                    .cursor_pointer()
-                    .tooltip(tooltip(
-                        format!("Reset to {}%", c.state.settings.page_zoom_percent()).into(),
-                        p,
-                    ))
-                    .on_click(step(0))
-                    .child(model::zoom_percent(tab.zoom)),
-            )
-        })
         .child(
             StepperButton::new(
                 "site-zoom-in",
@@ -298,108 +242,6 @@ pub fn zoom_stepper(c: &Chrome, tab: &Tab, percent: bool) -> AnyElement {
             .on_click(step(1)),
         )
         .into_any_element()
-}
-
-fn popover_value(c: &Chrome, id: SharedString, title: &'static str, on_click: Click) -> AnyElement {
-    let p = *c.p;
-    let selector = id.to_string();
-    div()
-        .mr(px(-4.))
-        .child(
-            div()
-                .id(gpui::ElementId::Name(id))
-                .debug_selector(move || selector)
-                .h(px(22.))
-                .pl(px(space::M))
-                .pr(px(4.))
-                .rounded(px(radius::control()))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(space::XS))
-                .cursor_pointer()
-                .hover(move |s| s.bg(p.toolbar_hover))
-                .on_click(move |event, window, cx| {
-                    cx.stop_propagation();
-                    on_click(event, window, cx)
-                })
-                .child(
-                    div()
-                        .text_size(px(type_size::small()))
-                        .text_color(p.text_secondary)
-                        .child(title),
-                )
-                .child(parts::sym(
-                    c,
-                    "chevron.up.chevron.down",
-                    9.,
-                    8.,
-                    p.text_secondary,
-                )),
-        )
-        .into_any_element()
-}
-
-pub fn translate_rows(c: &Chrome, tab: &Tab, view: &TranslateView) -> Vec<AnyElement> {
-    if !view.available || (view.source.is_none() && !view.translated && !view.never) {
-        return Vec::new();
-    }
-    let mut rows = Vec::new();
-    if !view.never {
-        rows.push(
-            PanelRow::new(
-                "site-translate",
-                if view.translated {
-                    format!("Show Original ({})", view.source_name)
-                } else {
-                    format!("Translate to {}", view.target_name)
-                },
-            )
-            .icon(if view.translated {
-                "arrow.uturn.backward"
-            } else {
-                "translate"
-            })
-            .on_click(close_then(
-                c,
-                vec![answer(
-                    &tab.id,
-                    if view.translated {
-                        SiteAnswer::ShowOriginal
-                    } else {
-                        SiteAnswer::Translate
-                    },
-                )],
-            ))
-            .render(c),
-        );
-        rows.push(
-            PanelRow::new("site-translate-other", "Choose Another Language…")
-                .icon("globe")
-                .on_click(language_menu(c, &tab.id))
-                .render(c),
-        );
-    }
-    if !tab.profile_id.is_incognito() {
-        let emit = c.emit.clone();
-        let id = tab.id.clone();
-        rows.push(
-            PanelRow::new("site-never-translate", "Never Translate This Site")
-                .icon("nosign")
-                .accessory(
-                    Toggle::new("site-never-translate-toggle", view.never, c.p)
-                        .label("Never Translate This Site")
-                        .panel()
-                        .on_toggle(move |on, window, cx| {
-                            emit.send(answer(&id, SiteAnswer::NeverTranslate(on)), window, cx)
-                        })
-                        .into_any_element(),
-                )
-                .render(c),
-        );
-    }
-    rows.push(panel_separator(c));
-    rows
 }
 
 fn unread_rows(c: &Chrome, tab: &Tab) -> Option<AnyElement> {
@@ -562,14 +404,8 @@ pub fn site_controls_panel(
     let p = c.p;
     let url = &tab.url;
     let origin = model::site_origin(url);
-    let expanded = ui.expanded_for(&tab.id);
     let settings = &c.state.settings;
-    let pip = data.pip || c.host.media_pip_open(&tab.id);
-    let video = data.video
-        || pip
-        || c.host
-            .media_session(&tab.id)
-            .is_some_and(|session| session.now.has_video);
+    let (pip, video) = video_state(c, tab, data);
     let web = model::site_origin(url).is_some();
     let engine_choice = c.host.offers_engine_choice();
     let webkit_page = engine_choice
@@ -636,31 +472,10 @@ pub fn site_controls_panel(
     let columns = grid_columns(tiles.len());
     let mut body: Vec<AnyElement> = vec![tile_row(tiles)];
     body.extend(site_extensions(c, tab, columns));
-    let sound = SiteSound {
-        site_muted: ardia_state::mute::site_muted(c.state, tab),
-        sound_blocked: data
-            .settings
-            .as_ref()
-            .and_then(|s| s.get("sound"))
-            .is_some_and(|s| s.value == model::SettingValue::Block),
-    };
+    let sound = site_sound(c, tab, data);
     let everywhere = settings.block_autoplay_everywhere;
     let value_of = |kind: &str| permission_value_title(kind, data, sound, everywhere);
-    let capture = c.host.media_access(&tab.id);
-    let featured: Vec<&'static str> = ui.featured(&tab.id, || {
-        data.settings.as_ref().map(|s| {
-            model::featured_permissions(
-                s,
-                model::InUse {
-                    camera: capture.camera,
-                    microphone: capture.microphone,
-                    sound: ardia_state::mute::mute_state(c.state, tab).is_some()
-                        || tab.live.audible,
-                    autoplay: everywhere,
-                },
-            )
-        })
-    });
+    let featured = featured_permissions(c, ui, tab, data);
     if origin.is_some() {
         body.push(section_label(
             c,
@@ -765,138 +580,12 @@ pub fn site_controls_panel(
             ));
         }
     }
-    if expanded == Expanded::Connection {
-        let host = ardia_state::omnibox::url::host_of(url);
-        body.push(panel_separator(c));
-        body.push(panel_header(
-            c,
-            render_favicon(&c.favicon(tab), panel::ICON_SLOT, p),
-            if host.is_empty() {
-                tab.label()
-            } else {
-                display_host(&host)
-            },
-            Some(SharedString::from(tab.title.clone())),
-        ));
-        body.push(connection_row(c, data.security.as_ref()));
-        if let Some(details) = data
-            .security
-            .as_ref()
-            .and_then(|security| certificate_details(c, security))
-        {
-            body.push(details);
-        }
-    }
-    if expanded == Expanded::More {
-        body.push(panel_separator(c));
-        body.push(
-            PanelRow::new("site-zoom", "Zoom")
-                .icon("plus.magnifyingglass")
-                .accessory(zoom_stepper(c, tab, true))
-                .render(c),
-        );
-        if origin.is_some() && !cast_tile {
-            body.push(
-                PanelRow::new("site-cast-row", "Cast…")
-                    .icon("tv.and.mediabox")
-                    .on_click(close_then(
-                        c,
-                        vec![Msg::Cast(crate::host::CastCommand::Show(tab.id.clone()))],
-                    ))
-                    .render(c),
-            );
-        }
-        if engine_choice && origin.is_some() && switchable {
-            let other = ardia_state::engines::other_engine(page_engine);
-            body.push(
-                PanelRow::new(
-                    "site-other-engine",
-                    format!("Open Page in {}", ardia_state::engines::engine_name(other)),
-                )
-                .icon(ardia_state::engines::engine_symbol(other))
-                .on_click(close_then(
-                    c,
-                    vec![Msg::Site(SiteMsg::TogglePageEngine(tab.id.clone()))],
-                ))
-                .render(c),
-            );
-        }
-        if origin.is_some()
-            && page_engine == ardia_state::model::PageEngine::Chromium
-            && !tab.profile_id.is_incognito()
-        {
-            body.push(
-                PanelRow::new("site-install-app", "Install Page as App…")
-                    .icon("square.and.arrow.down.on.square")
-                    .on_click(close_then(
-                        c,
-                        vec![Msg::Command(SharedString::from(format!(
-                            "installPageAsApp:{}",
-                            tab.id
-                        )))],
-                    ))
-                    .render(c),
-            );
-        }
-        if origin.is_some() {
-            body.push(panel_separator(c));
-            body.extend(reader_rows(c, tab).into_iter().skip(1));
-            body.extend(translate_rows(c, tab, &data.translate));
-            for permission in
-                model::site_permissions_for(webkit_page).filter(|p| !featured.contains(&p.kind))
-            {
-                body.push(
-                    PanelRow::new(format!("site-other:{}", permission.kind), permission.title)
-                        .icon(permission.icon)
-                        .accessory(popover_value(
-                            c,
-                            format!("site-other-value:{}", permission.kind).into(),
-                            value_of(permission.kind),
-                            permission_menu(c, tab, permission.kind),
-                        ))
-                        .render(c),
-                );
-            }
-            if let Some(origin) = origin
-                .as_ref()
-                .filter(|_| page_engine == ardia_state::model::PageEngine::Chromium)
-            {
-                body.push(
-                    PanelRow::new("site-settings", "Site Settings…")
-                        .icon("slider.horizontal.3")
-                        .on_click(close_then(
-                            c,
-                            vec![
-                                Msg::Count("site_settings_opens_from_site_controls"),
-                                Msg::SettingsTo(SettingsDestination::site(
-                                    tab.profile_id.clone(),
-                                    origin.clone(),
-                                )),
-                            ],
-                        ))
-                        .render(c),
-                );
-            }
-            body.push(panel_separator(c));
-            body.push(
-                PanelRow::new("site-clear", "Clear Cookies and Site Data…")
-                    .icon("trash")
-                    .detail(data.cleared.clone())
-                    .on_click(emit_click(c, vec![answer(&tab.id, SiteAnswer::ClearData)]))
-                    .render(c),
-            );
-        }
-        if origin.is_some() {
-            body.extend(unread_rows(c, tab));
-        }
-    }
     let look = connection_look(
         data.security
             .as_ref()
             .map_or(SecurityLevel::None, |s| s.level),
         p.destructive,
     );
-    let connection_open = expanded == Expanded::Connection;
     body.push(
         div()
             .mx(px(space::XL))
@@ -925,26 +614,15 @@ pub fn site_controls_panel(
                     icon: look.icon,
                     title: look.chip.into(),
                     color: look.color,
-                    open: connection_open,
+                    open: false,
                     quiet: false,
-                    tooltip: Some(
-                        if connection_open {
-                            "Hide Connection Details"
-                        } else {
-                            "Connection Details"
-                        }
-                        .into(),
-                    ),
+                    tooltip: Some("Connection Details".into()),
                 },
-                Some(emit_click(
-                    c,
-                    vec![Msg::Site(SiteMsg::Expand(Expanded::Connection))],
-                )),
+                Some(site_menu_click(c, SiteMenu::Connection(tab.id.clone()))),
             ))
             .child(more_button(
                 c,
-                expanded == Expanded::More,
-                emit_click(c, vec![Msg::Site(SiteMsg::Expand(Expanded::More))]),
+                site_menu_click(c, SiteMenu::More(tab.id.clone())),
             ))
             .into_any_element(),
     );
@@ -988,14 +666,13 @@ fn permission_value_title(
     )
 }
 
-fn language_menu(c: &Chrome, tab: &TabId) -> Click {
+fn engine_menu(c: &Chrome, tab: &TabId) -> Click {
     let emit = c.emit.clone();
     let tab = tab.clone();
     Rc::new(move |event, window, cx| {
-        emit.send(Msg::CloseOverlays, window, cx);
         emit.send(
             Msg::Menu(Some((
-                MenuTarget::Site(SiteMenu::Languages(tab.clone())),
+                MenuTarget::Site(SiteMenu::Engine(tab.clone())),
                 event.position(),
             ))),
             window,
@@ -1057,7 +734,7 @@ pub fn zoom_panel(c: &Chrome, ui: &SiteUi, tab: &Tab, place: PanelPlace) -> AnyE
                 .text_color(p.text)
                 .child(format!("Zoom: {}", model::zoom_percent(tab.zoom))),
         )
-        .child(zoom_stepper(c, tab, false))
+        .child(zoom_stepper(c, tab))
         .child(
             PillButton::new("site-zoom-panel-reset", "Reset", p).on_click(c.emit.click(
                 Msg::Zoom {
