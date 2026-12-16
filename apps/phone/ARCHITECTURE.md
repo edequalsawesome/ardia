@@ -4102,10 +4102,10 @@ resets the browsing view's own state: the bar comes back expanded and the sideba
 - Page menu, share sheet, Settings, Archive and the other sheets: the system's, no landscape rules.
 
 **`wide`** (at least 600 points both ways, no hinge). The deck is never shown; the start page keeps the phone arrangement.
-On iPad at 900 or more usable points of width, the sidebar defaults to docked and can be collapsed. A docked
-sidebar reserves a column next to the page. Its tab rows and pins stay available while browsing, and the toolbar
-keeps the address field. When collapsed, a Show Sidebar button appears at the leading edge of the toolbar. At
-smaller wide sizes the sidebar uses the overlay below.
+On iPad in landscape with at least 760 usable points of width, the sidebar stays docked beside the page.
+In portrait and narrower wide windows, Show Sidebar in the toolbar opens the overlay. A rightward swipe
+starting in the leading gutter also opens it while browsing with Page Border on. The overlay closes when
+the user taps the page or the sidebar's Hide Sidebar button.
 - Card: x = 11 + left, y = `max(33, safeTop + 4)`, width `W − 22 − left − right`, bottom margin
   `max(9, safeBottom − 20)`; radius 16 continuous; shadow black 0.12, radius 10, y 2. The page inside has no bar; its
   content inset and obscured top are 63 (toolbar 45 + 9 above and below), bottom 0.

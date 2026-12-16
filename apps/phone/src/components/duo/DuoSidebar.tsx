@@ -114,7 +114,7 @@ export function DuoSidebar({ variant, onClose }: Props) {
           )}
         </View>
         <MoreMenu dark={dark} syncEnabled={status.isEnabled} />
-        {isSidebar ? (
+        {variant === "overlay" ? (
           <Press kind="icon" label="Hide Sidebar" onPress={onClose} style={styles.headerButton}>
             <Symbol name={iconRoles.sidebar} size={DUO.sidebarGlyph} color={rolesFor(dark).foregroundPrimary} />
           </Press>

@@ -17,7 +17,7 @@ import { barAddress } from "../browsing/FloatingBar";
 import { openPageMenuFrom } from "../browsing/pageMenuOpener";
 import { DUO } from "./duoLayout";
 
-type Props = { showsAddress: boolean; sidebarShown: boolean; overlayShown: boolean; dockable?: boolean; sidebar?: SharedValue<number>; onToggleSidebar: () => void };
+type Props = { showsAddress: boolean; sidebarShown: boolean; overlayShown: boolean; leadingSidebarToggle?: boolean; sidebar?: SharedValue<number>; onToggleSidebar: () => void };
 
 export function useTabPrivate(tab: BrowserTab | null): boolean {
   const incognito = useIncognito();
@@ -35,7 +35,7 @@ export function useToolbarDark(tab: BrowserTab | null): boolean {
   return toolbarIsDark({ design, matchesPage, toneTop: top, topDark: top ? isDarkColor(top) : false, incognito, themeDark: theme.dark });
 }
 
-export function DuoToolbar({ showsAddress, sidebarShown, overlayShown, dockable, sidebar, onToggleSidebar }: Props) {
+export function DuoToolbar({ showsAddress, sidebarShown, overlayShown, leadingSidebarToggle, sidebar, onToggleSidebar }: Props) {
   const tab = useSelectedTab();
   const id = tab?.id ?? null;
   const canGoBack = useNavigation(id, (n) => n?.canGoBack ?? false);
@@ -47,7 +47,7 @@ export function DuoToolbar({ showsAddress, sidebarShown, overlayShown, dockable,
   const capsuleStyle = useAnimatedStyle(() => ({ opacity: 1 - (sidebar?.value ?? (overlayShown ? 1 : 0)) }), [overlayShown]);
   return (
     <View testID="duoToolbar" style={styles.row} pointerEvents="box-none">
-      {dockable && !sidebarShown ? <RoundButton icon={iconRoles.sidebar} label="Show Sidebar" dark={dark} incognito={incognito} enabled onPress={onToggleSidebar} /> : null}
+      {leadingSidebarToggle && !sidebarShown ? <RoundButton icon={iconRoles.sidebar} label="Show Sidebar" dark={dark} incognito={incognito} enabled onPress={onToggleSidebar} /> : null}
       <RoundButton icon="chevronLeft" label="Back" dark={dark} incognito={incognito} enabled={canGoBack} onPress={menuBack} />
       <RoundButton icon="chevronRight" label="Forward" dark={dark} incognito={incognito} enabled={canGoForward} onPress={menuForward} />
       {loading ? <RoundButton icon={iconRoles.stopLoading} label={actionWords.stopLoading} dark={dark} incognito={incognito} enabled onPress={menuStop} /> : <RoundButton icon={iconRoles.reload} label={actionWords.reload} dark={dark} incognito={incognito} enabled={tab !== null} onPress={menuReload} />}
@@ -62,7 +62,7 @@ export function DuoToolbar({ showsAddress, sidebarShown, overlayShown, dockable,
             importantForAccessibility={overlayShown ? "no-hide-descendants" : "auto"}
             accessibilityElementsHidden={overlayShown}
           >
-            <AddressCapsule tab={tab} dark={dark} sidebarShown={sidebarShown} onToggleSidebar={dockable ? undefined : onToggleSidebar} />
+            <AddressCapsule tab={tab} dark={dark} sidebarShown={sidebarShown} onToggleSidebar={leadingSidebarToggle ? undefined : onToggleSidebar} />
           </Animated.View>
           <View style={styles.spacer} />
         </>

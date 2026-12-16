@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScreenLayout, type ScreenFold } from "../../state/app/screenLayout";
@@ -42,11 +43,10 @@ export function DuoBrowsing() {
   const theme = useTheme();
   const reduceMotion = useReduceMotion();
   useSystemBars(theme.dark || incognito);
-  const dockable = Platform.OS === "ios" && Platform.isPad && !fold && width - insets.left - insets.right >= DUO.sidebarDockWidth;
-  const [dockExpanded, setDockExpanded] = useState(true);
+  const ipad = Platform.OS === "ios" && Platform.isPad && !fold;
+  const docked = ipad && width > height && width - insets.left - insets.right >= DUO.sidebarDockWidth;
   const sidebar = useSidebar(reduceMotion);
-  const docked = dockable && dockExpanded;
-  const overlayShown = !dockable && sidebar.shown;
+  const overlayShown = !docked && sidebar.shown;
   const { show } = sidebar;
   useEffect(() => setDuoSidebarShown(overlayShown), [overlayShown]);
   useEffect(() => () => setDuoSidebarShown(false), []);
@@ -57,12 +57,11 @@ export function DuoBrowsing() {
       deckEntered(tab.id);
       leaveDeck();
     }
-    if (dockable) setDockExpanded(true);
-    else if (!fold) show(true);
+    if (!docked && !fold) show(true);
   }, [surface, tab?.id]);
   useEffect(() => {
-    if (searching || dockable) show(false);
-  }, [searching, dockable, show]);
+    if (searching || docked) show(false);
+  }, [searching, docked, show]);
   const folded = fold !== null;
   const wasFolded = useRef(folded);
   useEffect(() => {
@@ -75,23 +74,41 @@ export function DuoBrowsing() {
   const edge = fold ? SPLIT_CARD_EDGE : wideCardEdge(pageBorder, cornerRadius);
   const card = fold ? splitCardFrame(width, insets, fold) : wideCardFrame(width, height, insets, edge.bordered, docked);
   const toolbar = toolbarFrame(card);
+  const sidebarGutter = card.x - insets.left;
   const shownTab = tab && surface !== "start" ? tab : null;
   return (
     <View testID="duoBrowsing" style={StyleSheet.absoluteFill}>
       <LookBackdrop themed={!incognito} incognito={incognito} />
       <PageCard card={card} edge={edge} tab={shownTab} front={surface === "browsing" && !overlayShown} />
       <View testID="duoToolbarPlace" pointerEvents="box-none" style={[styles.place, frameStyle(toolbar)]}>
-        <DuoToolbar showsAddress={!fold} sidebarShown={docked || overlayShown} overlayShown={overlayShown} dockable={dockable} sidebar={dockable ? undefined : sidebar.progress} onToggleSidebar={() => dockable ? setDockExpanded(!dockExpanded) : show(!sidebar.shown)} />
+        <DuoToolbar showsAddress={!fold} sidebarShown={docked || overlayShown} overlayShown={overlayShown} leadingSidebarToggle={ipad} sidebar={docked ? undefined : sidebar.progress} onToggleSidebar={() => show(!sidebar.shown)} />
       </View>
-      {fold ? <SplitPanel width={width} height={height} fold={fold} safeBottom={insets.bottom} /> : dockable ? (
-        docked ? (
-          <View testID="duoDockedSidebar" style={[styles.place, frameStyle(dockedSidebarFrame(width, height, insets))]}>
-            <DuoSidebar variant="docked" onClose={() => setDockExpanded(false)} />
-          </View>
-        ) : null
+      {fold ? <SplitPanel width={width} height={height} fold={fold} safeBottom={insets.bottom} /> : docked ? (
+        <View testID="duoDockedSidebar" style={[styles.place, frameStyle(dockedSidebarFrame(width, height, insets))]}>
+          <DuoSidebar variant="docked" onClose={noop} />
+        </View>
       ) : <SidebarOverlay sidebar={sidebar} frame={sidebarFrame(width, height, insets)} reduceMotion={reduceMotion} />}
+      {ipad && !docked && sidebarGutter > 0 && !sidebar.mounted && !searching && surface === "browsing" ? (
+        <SidebarEdgeSwipe left={insets.left} top={card.y} width={sidebarGutter} height={card.height} onReveal={() => show(true)} />
+      ) : null}
       {shownTab ? <PageOverlays tab={shownTab} width={width} height={height} /> : null}
     </View>
+  );
+}
+
+function SidebarEdgeSwipe({ left, top, width, height, onReveal }: { left: number; top: number; width: number; height: number; onReveal: () => void }) {
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .activeOffsetX(DUO.sidebarSwipeActivation)
+    .failOffsetY([-DUO.sidebarSwipeActivation, DUO.sidebarSwipeActivation])
+    .onEnd(({ translationX }, success) => {
+      if (success && translationX >= DUO.sidebarSwipeDistance) onReveal();
+    });
+  return (
+    <GestureDetector gesture={pan}>
+      <View testID="duoSidebarEdgeSwipe" collapsable={false} style={[styles.place, { left, top, width, height }]} />
+    </GestureDetector>
   );
 }
 

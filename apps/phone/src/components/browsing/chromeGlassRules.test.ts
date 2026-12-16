@@ -850,15 +850,15 @@ test("high-frequency deck, start, Reader, mini player and Duo chrome controls di
   assert.ok(duoNewTab, "DuoToolbar renders NewTabFace");
   assert.equal(duoNewTab.props.kind, "text");
 
-  const renderDockableToolbar = (sidebarShown: boolean) => expandTree(
-    (duoToolbar.DuoToolbar as (p: Record<string, unknown>) => RenderedNode)({ showsAddress: true, sidebarShown, overlayShown: false, dockable: true, onToggleSidebar: () => undefined }),
+  const renderIPadToolbar = (sidebarShown: boolean) => expandTree(
+    (duoToolbar.DuoToolbar as (p: Record<string, unknown>) => RenderedNode)({ showsAddress: true, sidebarShown, overlayShown: false, leadingSidebarToggle: true, onToggleSidebar: () => undefined }),
   );
-  const collapsedToolbar = renderDockableToolbar(false);
+  const collapsedToolbar = renderIPadToolbar(false);
   const collapsedButtons = findNodes(collapsedToolbar, (el) => el.type === PressInPlace);
   assert.equal(collapsedButtons[0]?.props.label, "Show Sidebar");
   assert.equal(collapsedButtons[0]?.props.disabled, false);
   assert.equal(findNodes(collapsedToolbar, (el) => el.type === Press && el.props.label === "Show Sidebar").length, 0);
-  const dockedToolbar = renderDockableToolbar(true);
+  const dockedToolbar = renderIPadToolbar(true);
   assert.equal(findNodes(dockedToolbar, (el) => el.props.label === "Show Sidebar" || el.props.label === "Hide Sidebar").length, 0);
 
   const duoSidebar = loadModule("../duo/DuoSidebar.tsx", {
